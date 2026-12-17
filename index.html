@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kentofik salary — Учёт и подсчёт зарплаты</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --yt-bg: #0f0f0f;
+      --yt-surface: #181818;
+      --yt-elevated: #272727;
+      --yt-hover: #3f3f3f;
+      --yt-border: rgba(255, 255, 255, 0.12);
+      --yt-text: #f1f1f1;
+      --yt-muted: #aaaaaa;
+      --yt-red: #ff0033;
+      --yt-blue: #3ea6ff;
+    }
+
+    body {
+      font-family: 'Roboto', 'Inter', sans-serif;
+      background-color: var(--yt-bg);
+      color: var(--yt-text);
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--yt-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #404040;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #606060;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      animation: fadeUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .yt-header {
+      background: rgba(15, 15, 15, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .yt-chip {
+      background-color: var(--yt-elevated);
+      color: var(--yt-text);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .yt-chip:hover {
+      background-color: var(--yt-hover);
+    }
+    .yt-chip-active {
+      background-color: #f1f1f1;
+      color: #0f0f0f;
+    }
+    .yt-chip-active:hover {
+      background-color: #ffffff;
+    }
+
+    /* Тёмный стиль для нативных инпутов даты/месяца */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="month"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#ff0033] selection:text-white">
+
+  <!-- Всплывающие уведомления -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Верхняя панель в стиле YouTube -->
+  <header class="sticky top-0 z-30 yt-header">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Логотип: круглая аватарка + kentofik / salary -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" onclick="document.getElementById('avatar-file-input').click()" title="Нажми, чтобы выбрать свою картинку для аватарки"
+          class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-white/20 bg-[#272727] flex items-center justify-center shrink-0 hover:border-white/50 transition-colors">
+          <!-- Встроенный векторный аватар kentofik -->
+          <svg id="brand-avatar-svg" viewBox="0 0 100 100" class="w-full h-full">
+            <rect width="100" height="100" fill="#3b1261" />
+            <g fill="#22073b" opacity="0.75">
+              <rect x="6" y="6" width="20" height="20" rx="2" />
+              <rect x="74" y="6" width="20" height="20" rx="2" />
+              <rect x="6" y="74" width="20" height="20" rx="2" />
+              <rect x="34" y="10" width="8" height="8" />
+              <rect x="52" y="14" width="10" height="8" />
+            </g>
+            <path d="M22 100 C24 80, 36 74, 50 74 C64 74, 76 80, 78 100 Z" fill="#291d89" />
+            <rect x="43" y="64" width="14" height="14" rx="5" fill="#f7cbb0" />
+            <ellipse cx="50" cy="54" rx="23" ry="20" fill="#f7cbb0" />
+            <ellipse cx="36" cy="59" rx="4.5" ry="2.5" fill="#f08a8a" opacity="0.75" />
+            <ellipse cx="64" cy="59" rx="4.5" ry="2.5" fill="#f08a8a" opacity="0.75" />
+            <path d="M35 53 Q39 49 43 53" stroke="#1f1329" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M57 53 Q61 49 65 53" stroke="#1f1329" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M43 62 Q46.5 66 50 62 Q53.5 66 57 62" stroke="#1f1329" stroke-width="2.2" fill="none" stroke-linecap="round" />
+            <path d="M24 52 C22 35, 33 25, 50 25 C68 25, 78 36, 76 55 L79 84 L67 78 L63 86 L58 66 L36 66 L31 82 L24 72 Z" fill="#f24b13" />
+            <path d="M30 38 L44 52 L42 42 L56 54 L53 41 L68 50" fill="#f24b13" />
+            <path d="M23 36 C25 14, 75 14, 77 36 C85 38, 88 46, 82 52 C77 56, 72 51, 72 44 C72 39, 68 37, 50 37 C32 37, 24 39, 23 36 Z" fill="#b7b4e8" stroke="#221638" stroke-width="2" />
+            <rect x="44" y="13" width="12" height="12" rx="1.5" fill="#ffffff" stroke="#221638" stroke-width="1.2" />
+            <rect x="46" y="15" width="3" height="3" fill="#221638" />
+            <rect x="51" y="15" width="3" height="3" fill="#221638" />
+            <rect x="46" y="20" width="3" height="3" fill="#221638" />
+            <rect x="52" y="21" width="2" height="2" fill="#221638" />
+            <text x="50" y="33" text-anchor="middle" font-size="6.8" font-weight="900" fill="#221638" font-family="Arial, sans-serif">KENTOFIK</text>
+          </svg>
+          <img id="brand-avatar-img" src="photo_2026-02-17_22-28-10.jpg" alt="kentofik"
+            onload="this.classList.remove('hidden'); document.getElementById('brand-avatar-svg').classList.add('hidden');"
+            onerror="this.classList.add('hidden'); document.getElementById('brand-avatar-svg').classList.remove('hidden');"
+            class="hidden w-full h-full object-cover">
+        </button>
+        <input id="avatar-file-input" type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+        <div class="flex flex-col leading-none">
+          <span class="text-base sm:text-lg font-black tracking-tight text-white">kentofik</span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-[11px] font-medium text-[#aaaaaa]">salary</span>
+            <span id="github-auto-indicator" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-400 font-semibold">☁️ Авто-GitHub</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Центральная поисковая строка в стиле YouTube -->
+      <div class="flex-1 max-w-xl mx-auto">
+        <div class="flex items-center bg-[#121212] border border-white/15 focus-within:border-[#3ea6ff] rounded-full overflow-hidden h-9 sm:h-10 pl-4 pr-1 transition-colors">
+          <input id="search-input" type="text" oninput="handleGlobalSearch()" placeholder="Поиск по комментарию, сумме, месяцу..."
+            class="w-full bg-transparent outline-none text-xs sm:text-sm text-[#f1f1f1] placeholder-[#888888]">
+          <button type="button" onclick="handleGlobalSearch()" aria-label="Найти"
+            class="h-7 sm:h-8 px-3.5 rounded-full bg-[#222222] hover:bg-[#303030] text-[#f1f1f1] text-xs flex items-center justify-center transition-colors">
+            🔍
+          </button>
+        </div>
+      </div>
+
+      <!-- Кнопки управления справа -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openShareSyncModal()" title="Сохранение в GitHub и автосинхронизация между устройствами"
+          class="h-9 px-3 rounded-full bg-[#181818] hover:bg-[#272727] border border-white/15 text-[#f1f1f1] font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <span>🐙</span>
+          <span class="hidden md:inline">GitHub сохранение</span>
+        </button>
+        <button onclick="openAddModal()"
+          class="h-9 px-3.5 sm:px-4 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <span class="text-base leading-none text-emerald-400">＋</span>
+          <span class="hidden sm:inline">Добавить выплату</span>
+          <span class="sm:hidden">Добавить</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Полоса чипсов навигации и фильтра по году -->
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2.5 overflow-x-auto no-scrollbar border-b border-white/10">
+      <nav class="flex items-center justify-between gap-3 min-w-max">
+        <div class="flex items-center gap-2">
+          <button id="tab-dashboard" onclick="switchTab('dashboard')" class="px-3.5 py-1.5 rounded-lg yt-chip yt-chip-active font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap">
+            <span>📊</span><span>Дашборд</span>
+          </button>
+          <button id="tab-months" onclick="switchTab('months')" class="px-3.5 py-1.5 rounded-lg yt-chip font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap">
+            <span>📅</span><span>По месяцам</span>
+          </button>
+          <button id="tab-history" onclick="switchTab('history')" class="px-3.5 py-1.5 rounded-lg yt-chip font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap">
+            <span>📜</span><span>История</span>
+            <span id="history-tab-count" class="text-[11px] opacity-75">0</span>
+          </button>
+        </div>
+
+        <!-- Фильтр по году -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-[#aaaaaa]">Год:</span>
+          <div id="year-chips" class="flex items-center gap-1.5">
+            <!-- Генерируются через JS -->
+          </div>
+          <span id="active-period-badge" class="ml-1 px-2.5 py-1 rounded-lg bg-[#3ea6ff]/15 border border-[#3ea6ff]/30 text-[11px] font-semibold text-[#7cc4ff] whitespace-nowrap">
+            Все годы • Все месяцы
+          </span>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Полоса мультивыбора месяцев внутри года -->
+    <div id="month-filter-bar" class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2 overflow-x-auto no-scrollbar border-b border-white/10 bg-[#141414]">
+      <div class="flex items-center gap-1.5 min-w-max">
+        <span class="text-xs text-[#aaaaaa] mr-1">Месяцы:</span>
+        <button id="month-btn-all" type="button" onclick="selectAllMonths()"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-medium yt-chip yt-chip-active whitespace-nowrap">
+          Весь год
+        </button>
+        <div id="month-chips" class="flex items-center gap-1">
+          <!-- Чипсы Янв..Дек генерируются через JS -->
+        </div>
+        <button id="month-btn-clear" type="button" onclick="clearSelectedMonths()"
+          class="hidden ml-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#ff0033]/15 text-[#ff8aa0] hover:bg-[#ff0033]/25 border border-[#ff0033]/30 whitespace-nowrap transition-colors">
+          ✕ Сбросить
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-[1680px] mx-auto w-full px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- ======================= ВКЛАДКА 1: ДАШБОРД ======================= -->
+    <section id="view-dashboard" class="space-y-5">
+      <!-- Приветственная полоса с подсказкой правила расчёта -->
+      <div class="rounded-xl border border-white/10 bg-[#181818] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-[#f1f1f1]">
+          <span class="text-lg">💡</span>
+          <span>
+            Правило учёта: <strong class="text-white">и аванс, и ЗП</strong>, пришедшие в текущем месяце, автоматически относятся к <strong class="text-[#3ea6ff]">прошлому (заработанному) месяцу</strong>.
+          </span>
+        </div>
+        <button onclick="openAddModal()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline whitespace-nowrap">
+          ＋ Внести новую выплату →
+        </button>
+      </div>
+
+      <!-- KPI Карточки (4 колонки) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: Всего получено -->
+        <div class="animate-card rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#aaaaaa]">Всего получено</span>
+            <span class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm">💰</span>
+          </div>
+          <div>
+            <div id="kpi-total-amount" class="text-2xl sm:text-3xl font-black text-white tracking-tight">0 ₽</div>
+            <div id="kpi-total-sub" class="text-xs text-[#aaaaaa] mt-1.5 flex items-center gap-2">
+              <span class="text-emerald-400">💳 0 ₽</span>
+              <span class="text-[#555555]">•</span>
+              <span class="text-amber-300">💵 0 ₽</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 2: Последний закрытый месяц -->
+        <div class="animate-card rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#aaaaaa]">Последний закрытый месяц</span>
+            <span class="w-8 h-8 rounded-full bg-[#3ea6ff]/15 text-[#3ea6ff] flex items-center justify-center text-sm">✅</span>
+          </div>
+          <div>
+            <div id="kpi-last-closed-amount" class="text-2xl sm:text-3xl font-black text-white tracking-tight">—</div>
+            <div id="kpi-last-closed-sub" class="text-xs text-[#aaaaaa] mt-1.5">Нет закрытых месяцев</div>
+          </div>
+        </div>
+
+        <!-- KPI 3: Средний доход за месяц -->
+        <div class="animate-card rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#aaaaaa]">Средний доход / месяц</span>
+            <span class="w-8 h-8 rounded-full bg-violet-500/15 text-violet-300 flex items-center justify-center text-sm">📈</span>
+          </div>
+          <div>
+            <div id="kpi-avg-amount" class="text-2xl sm:text-3xl font-black text-white tracking-tight">0 ₽</div>
+            <div id="kpi-avg-sub" class="text-xs text-[#aaaaaa] mt-1.5">По 0 расчётным месяцам</div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Карта vs Наличные -->
+        <div class="animate-card rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#aaaaaa]">Карта / Наличные</span>
+            <span class="w-8 h-8 rounded-full bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm">⚖️</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-baseline justify-between text-xs">
+              <span class="text-emerald-400 font-semibold">💳 На карту: <span id="kpi-card-pct">0%</span></span>
+              <span class="text-amber-300 font-semibold">💵 Нал: <span id="kpi-cash-pct">0%</span></span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[#272727] overflow-hidden flex">
+              <div id="kpi-card-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 50%"></div>
+              <div id="kpi-cash-bar" class="h-full bg-amber-400 transition-all duration-500" style="width: 50%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-[#aaaaaa]">
+              <span id="kpi-card-sum">0 ₽</span>
+              <span id="kpi-cash-sum">0 ₽</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Графики -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Столбчатая диаграмма по месяцам -->
+        <div class="lg:col-span-8 rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Динамика выплат</h2>
+              <p id="bar-chart-subtitle" class="text-xs text-[#aaaaaa] mt-0.5">Суммы по расчётному (заработанному) месяцу</p>
+            </div>
+            <div class="flex items-center gap-1 bg-[#121212] p-1 rounded-xl border border-white/10 text-xs">
+              <button id="chart-mode-earned" onclick="setChartMode('earned')" class="px-3 py-1 rounded-lg font-medium bg-[#f1f1f1] text-[#0f0f0f] transition-colors">
+                По расчётному месяцу
+              </button>
+              <button id="chart-mode-received" onclick="setChartMode('received')" class="px-3 py-1 rounded-lg font-medium text-[#aaaaaa] hover:text-white transition-colors">
+                По дате получения
+              </button>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="salary-bar-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Кольцевая диаграмма: Карта vs Наличные -->
+        <div class="lg:col-span-4 rounded-2xl bg-[#181818] border border-white/10 p-5 flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Способ получения</h2>
+            <p class="text-xs text-[#aaaaaa] mt-0.5">Соотношение переводов на карту и наличных</p>
+          </div>
+          <div class="relative h-56 w-full flex items-center justify-center my-auto">
+            <canvas id="method-doughnut-chart"></canvas>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/10 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-[#aaaaaa]">На карту:</span>
+              <span id="doughnut-card-val" class="text-white font-semibold ml-auto">0 ₽</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+              <span class="text-[#aaaaaa]">Наличные:</span>
+              <span id="doughnut-cash-val" class="text-white font-semibold ml-auto">0 ₽</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Быстрый список последних операций -->
+      <div class="rounded-2xl bg-[#181818] border border-white/10 p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold text-white">Последние выплаты</h2>
+          <button onclick="switchTab('history')" class="text-xs font-semibold text-[#3ea6ff] hover:underline">
+            Смотреть всю историю →
+          </button>
+        </div>
+        <div id="dashboard-recent-list" class="divide-y divide-white/10">
+          <!-- Рендерится через JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ВКЛАДКА 2: ПО МЕСЯЦАМ ======================= -->
+    <section id="view-months" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">📅 Сводка по расчётным месяцам</h2>
+          <p class="text-xs text-[#aaaaaa] mt-0.5">Сгруппировано по тому месяцу, <strong class="text-white">за который</strong> заработаны деньги. Нажми на карточку, чтобы раскрыть детали.</p>
+        </div>
+        <button onclick="openAddModal()" class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-xs font-semibold text-white transition-colors">
+          ＋ Добавить выплату
+        </button>
+      </div>
+
+      <div id="months-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+        <!-- Карточки месяцев -->
+      </div>
+
+      <div id="months-empty" class="hidden text-center py-16 px-4 rounded-2xl bg-[#181818] border border-white/10">
+        <div class="text-4xl mb-2.5">📅</div>
+        <h3 class="text-base font-bold text-white">За этот период нет данных</h3>
+        <p class="text-xs text-[#aaaaaa] mt-1 mb-4">Добавь первую выплату, чтобы увидеть сводку по месяцам.</p>
+        <button onclick="openAddModal()" class="px-4 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] font-bold text-xs">
+          ＋ Добавить выплату
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================= ВКЛАДКА 3: ИСТОРИЯ ======================= -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h2 class="text-lg font-bold text-white">📜 История операций</h2>
+          <span id="history-count" class="text-xs font-medium text-[#aaaaaa]">0</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <!-- Фильтр типа -->
+          <select id="filter-type" onchange="renderHistory()" class="px-3 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium outline-none border border-white/10 cursor-pointer">
+            <option value="all">Все типы</option>
+            <option value="advance">Аванс</option>
+            <option value="salary">ЗП</option>
+            <option value="bonus">Премия</option>
+            <option value="vacation">Отпускные</option>
+          </select>
+
+          <!-- Фильтр способа -->
+          <select id="filter-method" onchange="renderHistory()" class="px-3 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium outline-none border border-white/10 cursor-pointer">
+            <option value="all">Все способы</option>
+            <option value="card">💳 На карту</option>
+            <option value="cash">💵 Наличными</option>
+          </select>
+
+          <!-- Фильтр расчётного месяца -->
+          <select id="filter-earned-month" onchange="renderHistory()" class="px-3 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium outline-none border border-white/10 cursor-pointer">
+            <option value="all">Все расч. месяцы</option>
+          </select>
+
+          <!-- Сортировка -->
+          <select id="history-sort" onchange="renderHistory()" class="px-3 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium outline-none border border-white/10 cursor-pointer">
+            <option value="date_desc">Сначала новые</option>
+            <option value="date_asc">Сначала старые</option>
+            <option value="amount_desc">Сумма: по убыванию</option>
+            <option value="amount_asc">Сумма: по возрастанию</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Таблица истории -->
+      <div class="rounded-2xl bg-[#181818] border border-white/10 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-[11px] uppercase tracking-wider text-[#aaaaaa] bg-[#141414]">
+                <th class="py-3 px-4 font-semibold">Дата получения</th>
+                <th class="py-3 px-4 font-semibold">Расчётный месяц</th>
+                <th class="py-3 px-4 font-semibold">Тип</th>
+                <th class="py-3 px-4 font-semibold">Способ</th>
+                <th class="py-3 px-4 font-semibold">Комментарий</th>
+                <th class="py-3 px-4 font-semibold text-right">Сумма</th>
+                <th class="py-3 px-4 font-semibold text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-white/10 text-xs sm:text-sm">
+              <!-- Строки рендерятся через JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="history-empty" class="hidden text-center py-14 px-4">
+          <div class="text-4xl mb-2">📜</div>
+          <h3 class="text-base font-bold text-white">Записи не найдены</h3>
+          <p class="text-xs text-[#aaaaaa] mt-1">Измените фильтры или добавьте новую выплату.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Модальное окно добавления / редактирования выплаты -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto" onclick="if(event.target.id==='payment-modal') closeAddModal()">
+    <div class="relative w-full max-w-lg bg-[#181818] border border-white/15 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">💰</span>
+          <h3 id="modal-heading" class="text-lg font-bold text-white">Добавить выплату</h3>
+        </div>
+        <button onclick="closeAddModal()" class="w-9 h-9 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-white flex items-center justify-center transition-colors">
+          ✕
+        </button>
+      </div>
+
+      <form id="payment-form" onsubmit="savePayment(event)" class="p-5 sm:p-6 space-y-4">
+        <input type="hidden" id="edit-payment-id" value="">
+
+        <!-- Сумма -->
+        <div>
+          <label for="field-amount" class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa] mb-1.5">Сумма выплаты (₽) *</label>
+          <input id="field-amount" type="number" step="0.01" min="0.01" required placeholder="Например: 35000"
+            class="w-full px-4 py-3 rounded-xl bg-[#121212] border border-white/15 focus:border-emerald-400 outline-none text-lg font-bold text-white placeholder-[#666666]">
+        </div>
+
+        <!-- Тип выплаты -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa] mb-1.5">Тип выплаты</label>
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <button type="button" data-type="advance" onclick="selectPaymentType('advance')"
+              class="type-btn py-2.5 px-3 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-1.5">
+              <span>🟡</span><span>Аванс</span>
+            </button>
+            <button type="button" data-type="salary" onclick="selectPaymentType('salary')"
+              class="type-btn py-2.5 px-3 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-1.5">
+              <span>🟢</span><span>ЗП (основная)</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-type="bonus" onclick="selectPaymentType('bonus')"
+              class="type-btn py-1.5 px-3 rounded-xl font-semibold text-xs border transition-all flex items-center justify-center gap-1.5">
+              <span>✨</span><span>Премия</span>
+            </button>
+            <button type="button" data-type="vacation" onclick="selectPaymentType('vacation')"
+              class="type-btn py-1.5 px-3 rounded-xl font-semibold text-xs border transition-all flex items-center justify-center gap-1.5">
+              <span>🌴</span><span>Отпускные</span>
+            </button>
+          </div>
+          <input type="hidden" id="field-type" value="advance">
+        </div>
+
+        <!-- Способ получения -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa] mb-1.5">Способ получения</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-method="card" onclick="selectPaymentMethod('card')"
+              class="method-btn py-2.5 px-3 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-1.5">
+              <span>💳</span><span>На карту</span>
+            </button>
+            <button type="button" data-method="cash" onclick="selectPaymentMethod('cash')"
+              class="method-btn py-2.5 px-3 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-1.5">
+              <span>💵</span><span>Наличными</span>
+            </button>
+          </div>
+          <input type="hidden" id="field-method" value="card">
+        </div>
+
+        <!-- Дата получения + Автоопределение расчётного месяца -->
+        <div class="p-3.5 rounded-xl bg-[#121212] border border-white/10 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="field-date" class="block text-xs font-semibold text-[#cccccc] mb-1">Дата получения *</label>
+              <input id="field-date" type="date" required onchange="onDateOrRuleChange()"
+                class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+            <div>
+              <label for="field-earned-month" class="block text-xs font-semibold text-[#3ea6ff] mb-1">Заработанный месяц</label>
+              <input id="field-earned-month" type="month" required onchange="onManualMonthChange()"
+                class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 cursor-pointer select-none text-xs text-[#cccccc]">
+            <input id="field-prev-month-rule" type="checkbox" checked onchange="onDateOrRuleChange()"
+              class="w-4 h-4 rounded accent-[#3ea6ff] cursor-pointer">
+            <span>Относить к прошлому месяцу (автоматически)</span>
+          </label>
+
+          <div id="earned-month-hint" class="text-[11px] font-medium px-3 py-2 rounded-lg bg-[#3ea6ff]/10 border border-[#3ea6ff]/25 text-[#7cc4ff]">
+            Подсказка расчёта обновится автоматически
+          </div>
+        </div>
+
+        <!-- Комментарий -->
+        <div>
+          <label for="field-comment" class="block text-xs font-semibold text-[#cccccc] mb-1">Комментарий (необязательно)</label>
+          <input id="field-comment" type="text" placeholder="Например: с учётом переработок, премия за проект..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+        </div>
+
+        <!-- Кнопки сохранения -->
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+          <button type="button" onclick="closeAddModal()"
+            class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium text-sm transition-colors">
+            Отмена
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] font-bold text-sm transition-all active:scale-95">
+            Сохранить выплату
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно сохранения в GitHub и бэкапа JSON -->
+  <div id="share-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto" onclick="if(event.target.id==='share-sync-modal') closeShareSyncModal()">
+    <div class="relative w-full max-w-lg bg-[#181818] border border-white/15 rounded-2xl shadow-2xl p-5 sm:p-7 text-[#f1f1f1] my-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🐙</span>
+          <div>
+            <h3 class="text-lg font-bold text-white">Сохранение на сайт GitHub</h3>
+            <p class="text-xs text-[#aaaaaa]">Общий файл сохранений <code class="text-white">salary-data.json</code> для всех устройств</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeShareSyncModal()" class="w-9 h-9 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-white flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-[#121212] border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#aaaaaa]">1. Автозагрузка из GitHub</span>
+            <button type="button" onclick="loadFromGitHubSite(true)"
+              class="px-3 py-1 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[11px] font-bold text-white transition-colors">
+              🔄 Загрузить сейчас
+            </button>
+          </div>
+          <p class="text-[11px] text-[#aaaaaa] leading-relaxed">
+            При открытии сайта приложение автоматически проверяет файл <code class="text-white">salary-data.json</code> рядом со страницей.
+          </p>
+          <div id="github-site-status" class="text-[11px] font-semibold text-[#7cc4ff]">
+            Статус файла сохранений: проверка...
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#121212] border border-white/10 space-y-2.5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa]">
+            2. Прямая запись в репозиторий GitHub
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="gh-owner-input" type="text" placeholder="Владелец (напр. kentofik2000-cell)"
+              oninput="persistGitHubSettingsLive()" onchange="persistGitHubSettingsLive()"
+              class="px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+            <input id="gh-repo-input" type="text" placeholder="Репозиторий (напр. kentofik-salary)"
+              oninput="persistGitHubSettingsLive()" onchange="persistGitHubSettingsLive()"
+              class="px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+          </div>
+          <input id="gh-token-input" type="password" placeholder="GitHub Token (Fine-grained с Contents: Read & Write)"
+            oninput="persistGitHubSettingsLive()" onchange="persistGitHubSettingsLive()"
+            onpaste="setTimeout(persistGitHubSettingsLive, 0)"
+            class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveSalaryToGitHubRepo(false)"
+              class="flex-1 py-2 px-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
+              💾 Сохранить и записать в GitHub
+            </button>
+            <button type="button" onclick="downloadGitHubSaveFile()"
+              class="py-2 px-3 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white text-xs font-bold transition-colors">
+              ⬇️ Скачать JSON
+            </button>
+            <label class="py-2 px-3 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white text-xs font-bold transition-colors cursor-pointer">
+              ⬆️ Импорт JSON
+              <input type="file" accept="application/json,.json" class="hidden" onchange="importJsonFile(event)">
+            </label>
+          </div>
+          <div id="gh-save-status" class="hidden text-xs font-semibold"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно деталей расчётного месяца -->
+  <div id="month-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto" onclick="if(event.target.id==='month-detail-modal') closeMonthDetailModal()">
+    <div id="month-detail-content" class="relative w-full max-w-2xl bg-[#181818] border border-white/15 rounded-2xl shadow-2xl overflow-hidden my-auto p-5 sm:p-7"></div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. КОНСТАНТЫ, СЛОВАРИ И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // =========================================================
+    const MONTH_NAMES_RU = [
+      'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+    const MONTH_SHORT_RU = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+
+    const TYPE_META = {
+      advance: { label: 'Аванс', icon: '🟡', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', activeBtn: 'bg-amber-500/20 text-amber-300 border-amber-400' },
+      salary: { label: 'ЗП', icon: '🟢', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', activeBtn: 'bg-emerald-500/20 text-emerald-300 border-emerald-400' },
+      bonus: { label: 'Премия', icon: '✨', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30', activeBtn: 'bg-violet-500/20 text-violet-300 border-violet-400' },
+      vacation: { label: 'Отпускные', icon: '🌴', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30', activeBtn: 'bg-cyan-500/20 text-cyan-300 border-cyan-400' }
+    };
+
+    const METHOD_META = {
+      card: { label: 'На карту', icon: '💳', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', activeBtn: 'bg-emerald-500/20 text-emerald-300 border-emerald-400' },
+      cash: { label: 'Наличными', icon: '💵', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', activeBtn: 'bg-amber-500/20 text-amber-300 border-amber-400' }
+    };
+
+    // Чистый старт без тестовых/демо-данных
+    const INITIAL_DEMO_PAYMENTS = [];
+
+    let payments = [];
+    let activeTab = 'dashboard';
+    let selectedYear = 'all';
+    let selectedMonths = new Set(); // Пустой Set = все 12 месяцев (весь год)
+    let chartMode = 'earned'; // 'earned' | 'received'
+    let barChartInstance = null;
+    let doughnutChartInstance = null;
+    let dbInstance = null;
+    let autoGithubTimer = null;
+
+    const STORAGE_FALLBACK_KEY = 'kentofik_salary_items_v1';
+    const SEEDED_FLAG_KEY = 'kentofik_salary_seeded_v1';
+    const GH_OWNER_KEY = 'kentofik_salary_gh_owner';
+    const GH_REPO_KEY = 'kentofik_salary_gh_repo';
+    const GH_TOKEN_KEY = 'kentofik_salary_gh_token';
+
+    function formatRub(num) {
+      const n = Number(num) || 0;
+      return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n) + ' ₽';
+    }
+
+    function formatDateRu(isoDate) {
+      if (!isoDate) return '—';
+      const [y, m, d] = isoDate.split('-');
+      if (!y || !m || !d) return isoDate;
+      return `${d}.${m}.${y}`;
+    }
+
+    function formatMonthLabel(ym, short = false) {
+      if (!ym || !ym.includes('-')) return ym || '—';
+      const [y, m] = ym.split('-');
+      const idx = parseInt(m, 10) - 1;
+      if (idx < 0 || idx > 11) return ym;
+      return short ? `${MONTH_SHORT_RU[idx]} ${y}` : `${MONTH_NAMES_RU[idx]} ${y}`;
+    }
+
+    function getPreviousMonth(ym) {
+      const [yStr, mStr] = ym.split('-');
+      let y = parseInt(yStr, 10);
+      let m = parseInt(mStr, 10) - 1;
+      if (m <= 0) {
+        m = 12;
+        y -= 1;
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-[#2a1215] border-[#ff4e6a]/40 text-[#ff9aa8]'
+        : type === 'success'
+          ? 'bg-[#10241b] border-emerald-500/40 text-emerald-300'
+          : 'bg-[#181818] border-white/15 text-[#f1f1f1]';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${tone}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================
+    // 2. АВАТАРКА И ХРАНИЛИЩЕ (INDEXEDDB + LOCALSTORAGE)
+    // =========================================================
+    function handleAvatarUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const img = document.getElementById('brand-avatar-img');
+        const svg = document.getElementById('brand-avatar-svg');
+        if (img && svg) {
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+        }
+        try { localStorage.setItem('kentofik_avatar_data_url', dataUrl); } catch (_) {}
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function restoreSavedAvatar() {
+      try {
+        const saved = localStorage.getItem('kentofik_avatar_data_url');
+        if (saved) {
+          const img = document.getElementById('brand-avatar-img');
+          const svg = document.getElementById('brand-avatar-svg');
+          if (img && svg) {
+            img.src = saved;
+            img.classList.remove('hidden');
+            svg.classList.add('hidden');
+          }
+        }
+      } catch (_) {}
+    }
+
+    function openDatabase() {
+      if (dbInstance) return Promise.resolve(dbInstance);
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open('KentofikSalaryDB', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('payments')) {
+              db.createObjectStore('payments', { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbGetAll(db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('payments', 'readonly');
+          const req = tx.objectStore('payments').getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    function idbPut(db, item) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        try {
+          const tx = db.transaction('payments', 'readwrite');
+          const req = tx.objectStore('payments').put(item);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch (_) { resolve(false); }
+      });
+    }
+
+    function idbDelete(db, id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        try {
+          const tx = db.transaction('payments', 'readwrite');
+          const req = tx.objectStore('payments').delete(id);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch (_) { resolve(false); }
+      });
+    }
+
+    function saveFallback(items) {
+      try { localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(items)); } catch (_) {}
+    }
+
+    async function loadAllPayments() {
+      const db = await openDatabase();
+      const idbData = db ? await idbGetAll(db) : null;
+      let lsData = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_FALLBACK_KEY);
+        if (raw) lsData = JSON.parse(raw);
+      } catch (_) {}
+
+      let wasSeeded = false;
+      try { wasSeeded = localStorage.getItem(SEEDED_FLAG_KEY) === '1'; } catch (_) {}
+
+      if (idbData && idbData.length > 0) {
+        payments = idbData;
+        saveFallback(payments);
+        return;
+      }
+      if (Array.isArray(lsData) && lsData.length > 0) {
+        payments = lsData;
+        if (db) for (const p of payments) await idbPut(db, p);
+        return;
+      }
+      if (wasSeeded) {
+        payments = [];
+        return;
+      }
+
+      payments = [];
+      saveFallback(payments);
+      try { localStorage.setItem(SEEDED_FLAG_KEY, '1'); } catch (_) {}
+    }
+
+    async function persistPayment(item, triggerGithub = true) {
+      const idx = payments.findIndex(p => p.id === item.id);
+      if (idx !== -1) payments[idx] = item;
+      else payments.unshift(item);
+      saveFallback(payments);
+      try { localStorage.setItem(SEEDED_FLAG_KEY, '1'); } catch (_) {}
+      const db = await openDatabase();
+      await idbPut(db, item);
+      if (triggerGithub) scheduleAutoSaveToGitHub();
+    }
+
+    async function removePayment(id, triggerGithub = true) {
+      payments = payments.filter(p => p.id !== id);
+      saveFallback(payments);
+      try { localStorage.setItem(SEEDED_FLAG_KEY, '1'); } catch (_) {}
+      const db = await openDatabase();
+      await idbDelete(db, id);
+      if (triggerGithub) scheduleAutoSaveToGitHub();
+    }
+
+    // =========================================================
+    // 3. GITHUB СИНХРОНИЗАЦИЯ (salary-data.json)
+    // =========================================================
+    function detectGitHubDefaults() {
+      let owner = '', repo = '';
+      try {
+        owner = localStorage.getItem(GH_OWNER_KEY) || '';
+        repo = localStorage.getItem(GH_REPO_KEY) || '';
+      } catch (_) {}
+      const host = window.location.hostname || '';
+      const parts = (window.location.pathname || '').split('/').filter(Boolean);
+      if (!owner && host.endsWith('.github.io')) owner = host.replace('.github.io', '');
+      if (!repo && host.endsWith('.github.io') && parts.length > 0) repo = parts[0];
+      if (!owner) owner = 'kentofik2000-cell';
+      if (!repo) repo = 'kentofik-salary';
+      return { owner, repo };
+    }
+
+    function persistGitHubSettingsLive() {
+      try {
+        const owner = document.getElementById('gh-owner-input')?.value.trim();
+        const repo = document.getElementById('gh-repo-input')?.value.trim();
+        const token = document.getElementById('gh-token-input')?.value.trim();
+        if (owner) localStorage.setItem(GH_OWNER_KEY, owner);
+        if (repo) localStorage.setItem(GH_REPO_KEY, repo);
+        if (token) localStorage.setItem(GH_TOKEN_KEY, token);
+        else localStorage.removeItem(GH_TOKEN_KEY);
+      } catch (_) {}
+      updateGitHubAutoIndicator();
+    }
+
+    function restoreGitHubSettingsToUI() {
+      const defaults = detectGitHubDefaults();
+      const o = document.getElementById('gh-owner-input');
+      const r = document.getElementById('gh-repo-input');
+      const t = document.getElementById('gh-token-input');
+      if (o) o.value = defaults.owner;
+      if (r) r.value = defaults.repo;
+      if (t) try { t.value = localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (_) {}
+      updateGitHubAutoIndicator();
+    }
+
+    function updateGitHubAutoIndicator() {
+      const ind = document.getElementById('github-auto-indicator');
+      if (!ind) return;
+      try {
+        const tok = localStorage.getItem(GH_TOKEN_KEY) || '';
+        ind.classList.toggle('hidden', !tok.trim());
+      } catch (_) {}
+    }
+
+    function scheduleAutoSaveToGitHub() {
+      let token = '';
+      try { token = localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (_) {}
+      if (!token.trim()) return;
+      const ind = document.getElementById('github-auto-indicator');
+      if (ind) { ind.classList.remove('hidden'); ind.textContent = '⏳ GitHub...'; }
+      clearTimeout(autoGithubTimer);
+      autoGithubTimer = setTimeout(() => saveSalaryToGitHubRepo(true), 900);
+    }
+
+    function setGitHubSiteStatus(msg) {
+      const el = document.getElementById('github-site-status');
+      if (el) el.textContent = msg;
+    }
+
+    function setGitHubSaveStatus(msg, isError = false) {
+      const el = document.getElementById('gh-save-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError ? 'text-xs font-semibold text-[#ff4e6a]' : 'text-xs font-semibold text-emerald-400';
+      el.classList.remove('hidden');
+    }
+
+    function buildJsonString() {
+      return JSON.stringify({ updatedAt: new Date().toISOString(), payments }, null, 2);
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function loadFromGitHubSite(manual = false) {
+      try {
+        const resp = await fetch(`./salary-data.json?v=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) {
+          setGitHubSiteStatus('Статус: файл salary-data.json пока не найден в репозитории');
+          return false;
+        }
+        const parsed = await resp.json();
+        const remote = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.payments) ? parsed.payments : null);
+        if (!remote) {
+          setGitHubSiteStatus('Статус: некорректный формат salary-data.json');
+          return false;
+        }
+        payments = remote;
+        saveFallback(payments);
+        try { localStorage.setItem(SEEDED_FLAG_KEY, '1'); } catch (_) {}
+        const db = await openDatabase();
+        if (db) for (const p of payments) await idbPut(db, p);
+        refreshAll();
+        setGitHubSiteStatus(`Статус: загружено с GitHub (${payments.length} записей)`);
+        if (manual) setGitHubSaveStatus(`✓ Данные обновлены из salary-data.json (${payments.length} записей)`);
+        return true;
+      } catch (_) {
+        setGitHubSiteStatus('Статус: локальный режим (salary-data.json не найден)');
+        return false;
+      }
+    }
+
+    async function saveSalaryToGitHubRepo(isAuto = false) {
+      const defaults = detectGitHubDefaults();
+      let savedToken = '';
+      try { savedToken = localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (_) {}
+      const owner = (document.getElementById('gh-owner-input')?.value || defaults.owner || '').trim();
+      const repo = (document.getElementById('gh-repo-input')?.value || defaults.repo || '').trim();
+      const token = (document.getElementById('gh-token-input')?.value || savedToken || '').trim();
+
+      persistGitHubSettingsLive();
+      if (!owner || !repo || !token) {
+        if (!isAuto) setGitHubSaveStatus('Укажите владельца, репозиторий и GitHub Token', true);
+        return;
+      }
+      if (!isAuto) setGitHubSaveStatus('Сохраняю salary-data.json в GitHub...');
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/salary-data.json`;
+      const ind = document.getElementById('github-auto-indicator');
+
+      try {
+        let sha = null;
+        const getResp = await fetch(apiUrl, { headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' } });
+        if (getResp.ok) {
+          const existing = await getResp.json();
+          sha = existing?.sha || null;
+        }
+        const body = { message: `Update salary-data.json (${payments.length} payments)`, content: utf8ToBase64(buildJsonString()) };
+        if (sha) body.sha = sha;
+
+        const putResp = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!putResp.ok) {
+          let errMsg = `HTTP ${putResp.status}`;
+          try { const j = await putResp.json(); if (j?.message) errMsg = j.message; } catch (_) {}
+          throw new Error(errMsg);
+        }
+        if (ind) ind.textContent = '☁️ Авто-GitHub';
+        if (!isAuto) setGitHubSaveStatus('✓ Файл salary-data.json записан в GitHub! Автосохранение включено.');
+      } catch (err) {
+        if (ind) ind.textContent = '⚠️ Ошибка GitHub';
+        if (!isAuto) setGitHubSaveStatus(`Ошибка записи: ${err?.message || 'проверьте токен'}`, true);
+      }
+    }
+
+    function downloadGitHubSaveFile() {
+      const blob = new Blob([buildJsonString()], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'salary-data.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setGitHubSaveStatus('✓ Файл salary-data.json скачан');
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.payments) ? parsed.payments : null);
+          if (!list) throw new Error('Неверный формат файла');
+          payments = list;
+          saveFallback(payments);
+          const db = await openDatabase();
+          if (db) for (const p of payments) await idbPut(db, p);
+          refreshAll();
+          setGitHubSaveStatus(`✓ Импортировано записей: ${payments.length}`);
+          showToast(`Импортировано записей: ${payments.length}`, 'success');
+        } catch (err) {
+          setGitHubSaveStatus(`Ошибка импорта: ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openShareSyncModal() {
+      document.getElementById('gh-save-status')?.classList.add('hidden');
+      restoreGitHubSettingsToUI();
+      const m = document.getElementById('share-sync-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeShareSyncModal() {
+      const m = document.getElementById('share-sync-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================
+    // 4. НАВИГАЦИЯ, ГОДЫ И ПОИСК
+    // =========================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['dashboard', 'months', 'history'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (btn) btn.className = t === tab
+          ? 'px-3.5 py-1.5 rounded-lg yt-chip yt-chip-active font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap'
+          : 'px-3.5 py-1.5 rounded-lg yt-chip font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap';
+        if (view) view.classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'months') renderMonths();
+      if (tab === 'history') renderHistory();
+    }
+
+    function getAvailableYears() {
+      const set = new Set();
+      payments.forEach(p => {
+        if (p.earnedMonth) set.add(p.earnedMonth.slice(0, 4));
+        if (p.date) set.add(p.date.slice(0, 4));
+      });
+      return Array.from(set).sort((a, b) => b.localeCompare(a));
+    }
+
+    function renderYearChips() {
+      const container = document.getElementById('year-chips');
+      if (!container) return;
+      const years = getAvailableYears();
+      const all = ['all', ...years];
+      container.innerHTML = all.map(y => {
+        const active = selectedYear === y;
+        return `<button type="button" onclick="selectYear('${y}')"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium ${active ? 'yt-chip yt-chip-active font-bold' : 'yt-chip text-[#cccccc]'}">
+          ${y === 'all' ? 'Все годы' : y}
+        </button>`;
+      }).join('');
+    }
+
+    function renderMonthChips() {
+      const container = document.getElementById('month-chips');
+      const allBtn = document.getElementById('month-btn-all');
+      const clearBtn = document.getElementById('month-btn-clear');
+      if (!container) return;
+
+      const isAllMonths = selectedMonths.size === 0;
+      if (allBtn) {
+        allBtn.className = isAllMonths
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold yt-chip yt-chip-active whitespace-nowrap'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-medium yt-chip text-[#cccccc] whitespace-nowrap';
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', isAllMonths);
+      }
+
+      container.innerHTML = MONTH_SHORT_RU.map((label, idx) => {
+        const mNum = String(idx + 1).padStart(2, '0');
+        const active = selectedMonths.has(mNum);
+        return `<button type="button" onclick="toggleMonth('${mNum}')"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap ${
+            active
+              ? 'bg-[#3ea6ff] text-[#0f0f0f] font-bold'
+              : 'yt-chip text-[#cccccc]'
+          }">
+          ${label}
+        </button>`;
+      }).join('');
+
+      updateActivePeriodBadge();
+    }
+
+    function updateActivePeriodBadge() {
+      const badge = document.getElementById('active-period-badge');
+      if (!badge) return;
+      const yearText = selectedYear === 'all' ? 'Все годы' : selectedYear;
+      let monthText = 'Весь год';
+      if (selectedMonths.size === 0) {
+        monthText = selectedYear === 'all' ? 'Все месяцы' : 'Весь год';
+      } else {
+        const sorted = Array.from(selectedMonths).sort();
+        monthText = sorted.map(m => MONTH_SHORT_RU[parseInt(m, 10) - 1]).join(', ');
+      }
+      badge.textContent = `${yearText} • ${monthText}`;
+    }
+
+    function selectYear(y) {
+      selectedYear = y;
+      renderYearChips();
+      renderMonthChips();
+      refreshAll();
+    }
+
+    function toggleMonth(mNum) {
+      if (selectedMonths.has(mNum)) {
+        selectedMonths.delete(mNum);
+      } else {
+        selectedMonths.add(mNum);
+      }
+      // Если выбрали все 12 месяцев — сбрасываем к режиму «Весь год»
+      if (selectedMonths.size === 12) {
+        selectedMonths.clear();
+      }
+      renderMonthChips();
+      refreshAll();
+    }
+
+    function selectAllMonths() {
+      selectedMonths.clear();
+      renderMonthChips();
+      refreshAll();
+    }
+
+    function clearSelectedMonths() {
+      selectedMonths.clear();
+      renderMonthChips();
+      refreshAll();
+    }
+
+    function handleGlobalSearch() {
+      if (activeTab !== 'history') {
+        const q = document.getElementById('search-input').value.trim();
+        if (q.length > 0) switchTab('history');
+      }
+      renderHistory();
+    }
+
+    function getFilteredByPeriod() {
+      return payments.filter(p => {
+        const refMonth = chartMode === 'received' ? (p.date || '').slice(0, 7) : (p.earnedMonth || '');
+        if (!refMonth || refMonth.length < 7) return false;
+        const pYear = refMonth.slice(0, 4);
+        const pMonth = refMonth.slice(5, 7);
+        if (selectedYear !== 'all' && pYear !== selectedYear) return false;
+        if (selectedMonths.size > 0 && !selectedMonths.has(pMonth)) return false;
+        return true;
+      });
+    }
+
+    function getFilteredByYear() {
+      return getFilteredByPeriod();
+    }
+
+    function selectYear(y) {
+      selectedYear = y;
+      renderYearChips();
+      refreshAll();
+    }
+
+    function handleGlobalSearch() {
+      if (activeTab !== 'history') {
+        const q = document.getElementById('search-input').value.trim();
+        if (q.length > 0) switchTab('history');
+      }
+      renderHistory();
+    }
+
+    function getFilteredByYear() {
+      if (selectedYear === 'all') return payments;
+      return payments.filter(p => (p.earnedMonth || '').startsWith(selectedYear) || (p.date || '').startsWith(selectedYear));
+    }
+
+    // =========================================================
+    // 5. МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ
+    // =========================================================
+    function selectPaymentType(type) {
+      document.getElementById('field-type').value = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const t = btn.getAttribute('data-type');
+        const active = t === type;
+        const meta = TYPE_META[t];
+        btn.className = `type-btn ${t === 'advance' || t === 'salary' ? 'py-2.5 text-sm font-bold' : 'py-1.5 text-xs font-semibold'} px-3 rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
+          active ? meta.activeBtn : 'bg-[#121212] text-[#aaaaaa] border-white/10 hover:bg-[#272727]'
+        }`;
+      });
+    }
+
+    function selectPaymentMethod(method) {
+      document.getElementById('field-method').value = method;
+      document.querySelectorAll('.method-btn').forEach(btn => {
+        const m = btn.getAttribute('data-method');
+        const active = m === method;
+        const meta = METHOD_META[m];
+        btn.className = `method-btn py-2.5 px-3 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-1.5 ${
+          active ? meta.activeBtn : 'bg-[#121212] text-[#aaaaaa] border-white/10 hover:bg-[#272727]'
+        }`;
+      });
+    }
+
+    function updateHintText() {
+      const dateVal = document.getElementById('field-date').value;
+      const earnedVal = document.getElementById('field-earned-month').value;
+      const ruleChecked = document.getElementById('field-prev-month-rule').checked;
+      const hint = document.getElementById('earned-month-hint');
+      if (!dateVal || !earnedVal || !hint) return;
+      hint.innerHTML = `Дата: <strong class="text-white">${formatDateRu(dateVal)}</strong> → пойдёт в расчёт за <strong class="text-white">${formatMonthLabel(earnedVal)}</strong> ${ruleChecked ? '(прошлый месяц)' : '(выбрано вручную)'}`;
+    }
+
+    function onDateOrRuleChange() {
+      const dateVal = document.getElementById('field-date').value;
+      const ruleChecked = document.getElementById('field-prev-month-rule').checked;
+      if (dateVal && ruleChecked) {
+        const ym = dateVal.slice(0, 7);
+        document.getElementById('field-earned-month').value = getPreviousMonth(ym);
+      } else if (dateVal && !ruleChecked) {
+        document.getElementById('field-earned-month').value = dateVal.slice(0, 7);
+      }
+      updateHintText();
+    }
+
+    function onManualMonthChange() {
+      const dateVal = document.getElementById('field-date').value;
+      const earnedVal = document.getElementById('field-earned-month').value;
+      if (dateVal && earnedVal) {
+        const expectedPrev = getPreviousMonth(dateVal.slice(0, 7));
+        document.getElementById('field-prev-month-rule').checked = (earnedVal === expectedPrev);
+      }
+      updateHintText();
+    }
+
+    function openAddModal(editItem = null) {
+      const modal = document.getElementById('payment-modal');
+      const form = document.getElementById('payment-form');
+      form.reset();
+
+      if (editItem) {
+        document.getElementById('modal-heading').textContent = 'Редактировать выплату';
+        document.getElementById('edit-payment-id').value = editItem.id;
+        document.getElementById('field-amount').value = editItem.amount;
+        document.getElementById('field-date').value = editItem.date;
+        document.getElementById('field-earned-month').value = editItem.earnedMonth;
+        document.getElementById('field-comment').value = editItem.comment || '';
+        const expectedPrev = getPreviousMonth(editItem.date.slice(0, 7));
+        document.getElementById('field-prev-month-rule').checked = (editItem.earnedMonth === expectedPrev);
+        selectPaymentType(editItem.type || 'advance');
+        selectPaymentMethod(editItem.method || 'card');
+        updateHintText();
+      } else {
+        document.getElementById('modal-heading').textContent = 'Добавить выплату';
+        document.getElementById('edit-payment-id').value = '';
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('field-date').value = today;
+        document.getElementById('field-prev-month-rule').checked = true;
+        document.getElementById('field-earned-month').value = getPreviousMonth(today.slice(0, 7));
+        selectPaymentType('advance');
+        selectPaymentMethod('card');
+        updateHintText();
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('field-amount')?.focus(), 50);
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('payment-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function savePayment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-payment-id').value;
+      const amount = parseFloat(document.getElementById('field-amount').value);
+      const date = document.getElementById('field-date').value;
+      const earnedMonth = document.getElementById('field-earned-month').value;
+      const type = document.getElementById('field-type').value;
+      const method = document.getElementById('field-method').value;
+      const comment = document.getElementById('field-comment').value.trim();
+
+      if (!amount || amount <= 0 || !date || !earnedMonth) return;
+
+      const existing = editId ? payments.find(p => p.id === editId) : null;
+      const item = {
+        id: editId || 'sal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        amount,
+        date,
+        earnedMonth,
+        type,
+        method,
+        comment,
+        isDemo: false,
+        createdAt: existing ? existing.createdAt : Date.now(),
+        updatedAt: Date.now()
+      };
+
+      await persistPayment(item, true);
+      closeAddModal();
+      refreshAll();
+      showToast(editId ? 'Выплата обновлена' : `Добавлено: ${formatRub(amount)} за ${formatMonthLabel(earnedMonth)}`, 'success');
+    }
+
+    async function deletePaymentById(id) {
+      await removePayment(id, true);
+      refreshAll();
+      showToast('Запись удалена');
+    }
+
+    // =========================================================
+    // 6. ГРУППИРОВКА ПО МЕСЯЦАМ, ДАШБОРД И ГРАФИКИ
+    // =========================================================
+    function groupByMonth(list, keyField = 'earnedMonth') {
+      const map = new Map();
+      list.forEach(p => {
+        const key = keyField === 'earnedMonth' ? p.earnedMonth : (p.date || '').slice(0, 7);
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, { key, total: 0, advance: 0, salary: 0, bonus: 0, vacation: 0, card: 0, cash: 0, items: [] });
+        }
+        const g = map.get(key);
+        const amt = Number(p.amount) || 0;
+        g.total += amt;
+        if (g[p.type] !== undefined) g[p.type] += amt;
+        if (p.method === 'card') g.card += amt;
+        else g.cash += amt;
+        g.items.push(p);
+      });
+      return map;
+    }
+
+    function getMonthStatus(g) {
+      const hasAdv = g.advance > 0;
+      const hasSal = g.salary > 0;
+      if (hasAdv && hasSal) return { label: 'Закрыт', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      if (hasAdv && !hasSal) return { label: 'Ждёт ЗП', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+      if (!hasAdv && hasSal) return { label: 'Только ЗП', cls: 'bg-[#3ea6ff]/15 text-[#7cc4ff] border-[#3ea6ff]/30' };
+      return { label: 'Прочие', cls: 'bg-[#272727] text-[#cccccc] border-white/10' };
+    }
+
+    function setChartMode(mode) {
+      chartMode = mode;
+      const btnE = document.getElementById('chart-mode-earned');
+      const btnR = document.getElementById('chart-mode-received');
+      const sub = document.getElementById('bar-chart-subtitle');
+      if (mode === 'earned') {
+        btnE.className = 'px-3 py-1 rounded-lg font-medium bg-[#f1f1f1] text-[#0f0f0f] transition-colors';
+        btnR.className = 'px-3 py-1 rounded-lg font-medium text-[#aaaaaa] hover:text-white transition-colors';
+        sub.textContent = 'Суммы по расчётному (заработанному) месяцу';
+      } else {
+        btnR.className = 'px-3 py-1 rounded-lg font-medium bg-[#f1f1f1] text-[#0f0f0f] transition-colors';
+        btnE.className = 'px-3 py-1 rounded-lg font-medium text-[#aaaaaa] hover:text-white transition-colors';
+        sub.textContent = 'Суммы по фактической дате получения';
+      }
+      refreshAll();
+    }
+
+    function renderDashboard() {
+      const list = getFilteredByYear();
+      const total = list.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const cardSum = list.filter(p => p.method === 'card').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const cashSum = list.filter(p => p.method === 'cash').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+      const cardPct = total > 0 ? Math.round((cardSum / total) * 100) : 0;
+      const cashPct = total > 0 ? 100 - cardPct : 0;
+
+      document.getElementById('kpi-total-amount').textContent = formatRub(total);
+      document.getElementById('kpi-total-sub').innerHTML = `<span class="text-emerald-400">💳 ${formatRub(cardSum)}</span><span class="text-[#555555]">•</span><span class="text-amber-300">💵 ${formatRub(cashSum)}</span>`;
+
+      document.getElementById('kpi-card-pct').textContent = `${cardPct}%`;
+      document.getElementById('kpi-cash-pct').textContent = `${cashPct}%`;
+      document.getElementById('kpi-card-bar').style.width = `${total > 0 ? cardPct : 50}%`;
+      document.getElementById('kpi-cash-bar').style.width = `${total > 0 ? cashPct : 50}%`;
+      document.getElementById('kpi-card-sum').textContent = formatRub(cardSum);
+      document.getElementById('kpi-cash-sum').textContent = formatRub(cashSum);
+
+      const grouped = groupByMonth(list, 'earnedMonth');
+      const monthCount = grouped.size;
+      const avg = monthCount > 0 ? total / monthCount : 0;
+      document.getElementById('kpi-avg-amount').textContent = formatRub(Math.round(avg));
+      document.getElementById('kpi-avg-sub').textContent = `По ${monthCount} расчётным месяцам`;
+
+      // Последний закрытый месяц (где есть и аванс, и ЗП)
+      const closedMonths = Array.from(grouped.values())
+        .filter(g => g.advance > 0 && g.salary > 0)
+        .sort((a, b) => b.key.localeCompare(a.key));
+
+      if (closedMonths.length > 0) {
+        const last = closedMonths[0];
+        document.getElementById('kpi-last-closed-amount').textContent = formatRub(last.total);
+        document.getElementById('kpi-last-closed-sub').textContent = `${formatMonthLabel(last.key)} (Аванс ${formatRub(last.advance)} + ЗП ${formatRub(last.salary)})`;
+      } else {
+        document.getElementById('kpi-last-closed-amount').textContent = '—';
+        document.getElementById('kpi-last-closed-sub').textContent = 'Нет закрытых месяцев (нужен Аванс + ЗП)';
+      }
+
+      document.getElementById('doughnut-card-val').textContent = formatRub(cardSum);
+      document.getElementById('doughnut-cash-val').textContent = formatRub(cashSum);
+
+      renderCharts(list);
+      renderRecentList(list);
+    }
+
+    function renderCharts(list) {
+      const grouped = groupByMonth(list, chartMode === 'earned' ? 'earnedMonth' : 'date');
+      const keys = Array.from(grouped.keys()).sort();
+      const labels = keys.map(k => formatMonthLabel(k, true));
+      const advData = keys.map(k => grouped.get(k).advance);
+      const salData = keys.map(k => grouped.get(k).salary);
+      const otherData = keys.map(k => grouped.get(k).bonus + grouped.get(k).vacation);
+
+      const barCtx = document.getElementById('salary-bar-chart').getContext('2d');
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Аванс', data: advData, backgroundColor: '#f59e0b', borderRadius: 6, maxBarThickness: 40 },
+            { label: 'ЗП', data: salData, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 40 },
+            { label: 'Премия / Отп.', data: otherData, backgroundColor: '#8b5cf6', borderRadius: 6, maxBarThickness: 40 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cccccc', boxWidth: 12, font: { family: 'Roboto', size: 12 } } },
+            tooltip: {
+              backgroundColor: '#121212',
+              titleColor: '#f1f1f1',
+              bodyColor: '#cccccc',
+              borderColor: 'rgba(255,255,255,0.15)',
+              borderWidth: 1,
+              callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatRub(ctx.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: '#aaaaaa' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: {
+              stacked: true,
+              ticks: { color: '#aaaaaa', callback: (v) => v >= 1000 ? `${v / 1000}к` : v },
+              grid: { color: 'rgba(255,255,255,0.07)' }
+            }
+          }
+        }
+      });
+
+      const cardSum = list.filter(p => p.method === 'card').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const cashSum = list.filter(p => p.method === 'cash').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const dCtx = document.getElementById('method-doughnut-chart').getContext('2d');
+      if (doughnutChartInstance) doughnutChartInstance.destroy();
+      doughnutChartInstance = new Chart(dCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['На карту', 'Наличными'],
+          datasets: [{
+            data: (cardSum === 0 && cashSum === 0) ? [1, 1] : [cardSum, cashSum],
+            backgroundColor: (cardSum === 0 && cashSum === 0) ? ['#272727', '#272727'] : ['#10b981', '#f59e0b'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#121212',
+              titleColor: '#f1f1f1',
+              bodyColor: '#cccccc',
+              callbacks: { label: (ctx) => `${ctx.label}: ${formatRub(ctx.parsed)}` }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRecentList(list) {
+      const box = document.getElementById('dashboard-recent-list');
+      const recent = [...list].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+      if (recent.length === 0) {
+        box.innerHTML = '<div class="py-8 text-center text-xs text-[#aaaaaa]">Пока нет ни одной выплаты. Нажмите «＋ Добавить выплату».</div>';
+        return;
+      }
+      box.innerHTML = recent.map(p => {
+        const tm = TYPE_META[p.type] || TYPE_META.salary;
+        const mm = METHOD_META[p.method] || METHOD_META.card;
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-[#272727] flex items-center justify-center text-base shrink-0">${tm.icon}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-white">${tm.label}</span>
+                  <span class="text-xs text-[#3ea6ff] font-medium">за ${formatMonthLabel(p.earnedMonth)}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] border ${mm.badge}">${mm.icon} ${mm.label}</span>
+                </div>
+                <div class="text-xs text-[#aaaaaa] truncate mt-0.5">
+                  Пришло ${formatDateRu(p.date)}${p.comment ? ` • ${escapeHtml(p.comment)}` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="text-sm sm:text-base font-black text-white">${formatRub(p.amount)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 7. ВКЛАДКА «ПО МЕСЯЦАМ»
+    // =========================================================
+    function renderMonths() {
+      const list = getFilteredByYear();
+      const grouped = groupByMonth(list, 'earnedMonth');
+      const months = Array.from(grouped.values()).sort((a, b) => b.key.localeCompare(a.key));
+      const grid = document.getElementById('months-grid');
+      const empty = document.getElementById('months-empty');
+
+      if (months.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = months.map(g => {
+        const st = getMonthStatus(g);
+        const advItems = g.items.filter(i => i.type === 'advance');
+        const salItems = g.items.filter(i => i.type === 'salary');
+        const advDates = advItems.map(i => `${formatDateRu(i.date)} (${i.method === 'card' ? '💳' : '💵'})`).join(', ');
+        const salDates = salItems.map(i => `${formatDateRu(i.date)} (${i.method === 'card' ? '💳' : '💵'})`).join(', ');
+
+        return `
+          <article onclick="openMonthDetailModal('${g.key}')"
+            class="animate-card cursor-pointer rounded-2xl bg-[#181818] hover:bg-[#202020] border border-white/10 hover:border-white/25 p-5 transition-all space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-bold text-white">${formatMonthLabel(g.key)}</h3>
+                <p class="text-[11px] text-[#aaaaaa]">Заработанный месяц • ${g.items.length} выпл.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${st.cls}">${st.label}</span>
+            </div>
+
+            <div class="text-2xl font-black text-white tracking-tight">${formatRub(g.total)}</div>
+
+            <div class="space-y-1.5 pt-2 border-t border-white/10 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-amber-300">🟡 Аванс</span>
+                <span class="text-white font-semibold">${g.advance > 0 ? formatRub(g.advance) : '—'}</span>
+              </div>
+              ${advDates ? `<div class="text-[11px] text-[#888888] text-right">${advDates}</div>` : ''}
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="text-emerald-400">🟢 ЗП</span>
+                <span class="text-white font-semibold">${g.salary > 0 ? formatRub(g.salary) : '—'}</span>
+              </div>
+              ${salDates ? `<div class="text-[11px] text-[#888888] text-right">${salDates}</div>` : ''}
+
+              ${(g.bonus + g.vacation) > 0 ? `
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-violet-300">✨ Премия / Отп.</span>
+                  <span class="text-white font-semibold">${formatRub(g.bonus + g.vacation)}</span>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-[#aaaaaa]">
+              <span>💳 ${formatRub(g.card)}</span>
+              <span>💵 ${formatRub(g.cash)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openMonthDetailModal(monthKey) {
+      const grouped = groupByMonth(payments, 'earnedMonth');
+      const g = grouped.get(monthKey);
+      if (!g) return;
+      const st = getMonthStatus(g);
+      const modal = document.getElementById('month-detail-modal');
+      const box = document.getElementById('month-detail-content');
+
+      box.innerHTML = `
+        <button onclick="closeMonthDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white flex items-center justify-center">✕</button>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${st.cls}">${st.label}</span>
+          <span class="text-xs text-[#aaaaaa]">${g.items.length} операций</span>
+        </div>
+        <h2 class="text-2xl font-bold text-white">${formatMonthLabel(monthKey)}</h2>
+        <div class="text-3xl font-black text-emerald-400 mt-1 mb-4">${formatRub(g.total)}</div>
+        <div class="divide-y divide-white/10 border-t border-b border-white/10">
+          ${g.items.sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(p => {
+            const tm = TYPE_META[p.type] || TYPE_META.salary;
+            const mm = METHOD_META[p.method] || METHOD_META.card;
+            return `
+              <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${tm.badge}">${tm.icon} ${tm.label}</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] border ${mm.badge}">${mm.icon} ${mm.label}</span>
+                  </div>
+                  <div class="text-xs text-[#aaaaaa] mt-1">Получено ${formatDateRu(p.date)}${p.comment ? ` • ${escapeHtml(p.comment)}` : ''}</div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm font-black text-white">${formatRub(p.amount)}</span>
+                  <button onclick="closeMonthDetailModal(); openAddModal(payments.find(x => x.id === '${p.id}'))" class="text-xs text-[#aaaaaa] hover:text-white">✏️</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button onclick="closeMonthDetailModal()" class="px-5 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] font-bold text-xs">Закрыть</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMonthDetailModal() {
+      const m = document.getElementById('month-detail-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================
+    // 8. ВКЛАДКА «ИСТОРИЯ»
+    // =========================================================
+    function populateEarnedMonthFilter() {
+      const sel = document.getElementById('filter-earned-month');
+      if (!sel) return;
+      const currentVal = sel.value;
+      const months = Array.from(new Set(payments.map(p => p.earnedMonth).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+      sel.innerHTML = `<option value="all">Все расч. месяцы</option>` +
+        months.map(m => `<option value="${m}">${formatMonthLabel(m)}</option>`).join('');
+      if (months.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function renderHistory() {
+      const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const typeF = document.getElementById('filter-type')?.value || 'all';
+      const methodF = document.getElementById('filter-method')?.value || 'all';
+      const monthF = document.getElementById('filter-earned-month')?.value || 'all';
+      const sortBy = document.getElementById('history-sort')?.value || 'date_desc';
+
+      const list = getFilteredByYear().filter(p => {
+        if (typeF !== 'all' && p.type !== typeF) return false;
+        if (methodF !== 'all' && p.method !== methodF) return false;
+        if (monthF !== 'all' && p.earnedMonth !== monthF) return false;
+        if (query) {
+          const hay = [
+            p.comment,
+            String(p.amount),
+            formatMonthLabel(p.earnedMonth),
+            formatDateRu(p.date),
+            TYPE_META[p.type]?.label,
+            METHOD_META[p.method]?.label
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'date_asc') return (a.date || '').localeCompare(b.date || '');
+        if (sortBy === 'amount_desc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+        if (sortBy === 'amount_asc') return (Number(a.amount) || 0) - (Number(b.amount) || 0);
+        return (b.date || '').localeCompare(a.date || '');
+      });
+
+      document.getElementById('history-count').textContent = `${list.length} шт.`;
+      document.getElementById('history-tab-count').textContent = payments.length;
+
+      const tbody = document.getElementById('history-tbody');
+      const empty = document.getElementById('history-empty');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(p => {
+        const tm = TYPE_META[p.type] || TYPE_META.salary;
+        const mm = METHOD_META[p.method] || METHOD_META.card;
+        return `
+          <tr class="hover:bg-[#222222] transition-colors">
+            <td class="py-3 px-4 text-[#f1f1f1] whitespace-nowrap">${formatDateRu(p.date)}</td>
+            <td class="py-3 px-4 text-[#3ea6ff] font-medium whitespace-nowrap">${formatMonthLabel(p.earnedMonth)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold border ${tm.badge}">${tm.icon} ${tm.label}</span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-medium border ${mm.badge}">${mm.icon} ${mm.label}</span>
+            </td>
+            <td class="py-3 px-4 text-[#cccccc] max-w-xs truncate">${escapeHtml(p.comment || '—')}</td>
+            <td class="py-3 px-4 text-right font-black text-white whitespace-nowrap">${formatRub(p.amount)}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openAddModal(payments.find(x => x.id === '${p.id}'))" title="Редактировать"
+                  class="w-7 h-7 rounded-full hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-white flex items-center justify-center text-xs">✏️</button>
+                <button onclick="deletePaymentById('${p.id}')" title="Удалить"
+                  class="w-7 h-7 rounded-full hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-[#ff4e6a] flex items-center justify-center text-xs">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function refreshAll() {
+      renderYearChips();
+      renderMonthChips();
+      populateEarnedMonthFilter();
+      document.getElementById('history-tab-count').textContent = payments.length;
+      renderDashboard();
+      renderMonths();
+      renderHistory();
+    }
+
+    // =========================================================
+    // 9. ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      restoreSavedAvatar();
+      restoreGitHubSettingsToUI();
+      await loadAllPayments();
+      refreshAll();
+      await loadFromGitHubSite(false);
+    });
+  </script>
+</body>
+</html>
