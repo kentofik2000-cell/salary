@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-12-17T14:50:40.529Z",
+  "updatedAt": "2026-12-17T14:51:15.996Z",
   "payments": [
+    {
+      "id": "sal-1797519074395-lqlo",
+      "amount": 19575,
+      "date": "2026-11-25",
+      "earnedMonth": "2026-11",
+      "type": "advance",
+      "method": "card",
+      "comment": "",
+      "isDemo": false,
+      "createdAt": 1797519074395,
+      "updatedAt": 1797519074395
+    },
     {
       "id": "sal-1797519025188-efil",
       "amount": 23925,
