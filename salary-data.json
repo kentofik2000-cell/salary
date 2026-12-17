@@ -1,17 +1,17 @@
 {
-  "updatedAt": "2026-12-17T14:50:26.727Z",
+  "updatedAt": "2026-12-17T14:50:40.529Z",
   "payments": [
     {
       "id": "sal-1797519025188-efil",
       "amount": 23925,
       "date": "2026-12-10",
       "earnedMonth": "2026-11",
-      "type": "advance",
+      "type": "salary",
       "method": "card",
       "comment": "",
       "isDemo": false,
       "createdAt": 1797519025188,
-      "updatedAt": 1797519025188
+      "updatedAt": 1797519039245
     }
   ]
 }
