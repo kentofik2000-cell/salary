@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-12-17T21:19:44.662Z",
+  "updatedAt": "2026-12-18T10:08:40.623Z",
   "payments": [
+    {
+      "id": "sal-1797588518414-gqol",
+      "amount": 47100,
+      "date": "2026-12-18",
+      "earnedMonth": "2026-11",
+      "type": "salary",
+      "method": "cash",
+      "comment": "",
+      "isDemo": false,
+      "createdAt": 1797588518414,
+      "updatedAt": 1797588518414
+    },
     {
       "id": "sal-1797519074395-lqlo",
       "amount": 19575,
