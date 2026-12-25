@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-12-21T15:05:23.147Z",
+  "updatedAt": "2026-12-25T11:19:46.940Z",
   "payments": [
+    {
+      "id": "sal-1798197585280-py0l",
+      "amount": 21750,
+      "date": "2026-12-25",
+      "earnedMonth": "2026-12",
+      "type": "advance",
+      "method": "card",
+      "comment": "",
+      "isDemo": false,
+      "createdAt": 1798197585280,
+      "updatedAt": 1798197585280
+    },
     {
       "id": "sal-1797588518414-gqol",
       "amount": 47100,
